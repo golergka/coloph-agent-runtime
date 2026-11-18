@@ -6,6 +6,8 @@ Run Claude Code and Codex from Python with explicit sessions, streamed events, t
 The core uses only the Python standard library. The optional gateway supports OpenAI-compatible endpoints through LiteLLM.
 The optional [Kubernetes backend](docs/kubernetes.md) runs the same client interface in reusable worker containers.
 
+See [Coloph Works](https://github.com/golergka/coloph-works) for the full package collection.
+
 ## Codex and Docker
 
 Version 0.3 adds `CodexClient`, with the same call shape as `ClaudeClient`, and a bounded Docker backend for both agents.
