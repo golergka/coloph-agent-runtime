@@ -32,6 +32,11 @@ for line in sys.stdin:
     if method == "thread/start":
         assert params["environments"][0]["environmentId"] == "worker"
         assert params["developerInstructions"] == "Use the package."
+        assert params.get("config") == {
+            "features.apps": False,
+            "orchestrator.skills.enabled": False,
+            "orchestrator.mcp.enabled": False,
+        }
         result = {"thread": {"id": "sample"}, "model": "resolved"}
     elif method == "thread/read":
         result = {"thread": {"path": "/sessions/sample.jsonl"}}
@@ -95,6 +100,17 @@ def test_cancelled_invocation_sends_no_app_server_requests():
     with pytest.raises(CodexCancelledError):
         client.run("prompt", cwd=Path("/workspace"), options=CodexRunOptions(), cancel=cancel)
     server._request.assert_not_called()
+
+
+def test_account_capabilities_can_be_allowed():
+    from coloph_agent_runtime import CodexExecutorClient
+
+    server = Mock()
+    client = CodexExecutorClient(server, "worker", "ws://127.0.0.1", allow_account_capabilities=True)
+    server._request.side_effect = [{}, RuntimeError("stop after thread start")]
+    with pytest.raises(RuntimeError, match="stop after thread start"):
+        client.run("prompt", cwd=Path("/workspace"), options=CodexRunOptions())
+    assert "config" not in server._request.call_args.args[1]
 
 
 def test_controller_snapshot_excludes_refresh_token_and_checks_expiry(tmp_path):

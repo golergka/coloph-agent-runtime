@@ -82,10 +82,24 @@ class CodexAppServer:
         self.close()
 
     def client(
-        self, environment_id: str, executor_url: str, *, developer_instructions: str | None = None
+        self,
+        environment_id: str,
+        executor_url: str,
+        *,
+        developer_instructions: str | None = None,
+        allow_account_capabilities: bool = False,
     ) -> CodexExecutorClient:
-        """Create a client for one executor. Supply a unique environment ID per invocation."""
-        return CodexExecutorClient(self, environment_id, executor_url, developer_instructions=developer_instructions)
+        """Create a client for one executor. Supply a unique environment ID per invocation.
+
+        Account apps and orchestrator skills are disabled unless explicitly allowed.
+        """
+        return CodexExecutorClient(
+            self,
+            environment_id,
+            executor_url,
+            developer_instructions=developer_instructions,
+            allow_account_capabilities=allow_account_capabilities,
+        )
 
     def session_path(self, session_id: str) -> str:
         """Return the controller-local recording path for a persistent thread."""
@@ -168,11 +182,13 @@ class CodexExecutorClient:
         executor_url: str,
         *,
         developer_instructions: str | None = None,
+        allow_account_capabilities: bool = False,
     ) -> None:
         self._server = server
         self._environment_id = environment_id
         self._executor_url = executor_url
         self._developer_instructions = developer_instructions
+        self._allow_account_capabilities = allow_account_capabilities
 
     def run(
         self,
@@ -226,6 +242,12 @@ class CodexExecutorClient:
         }
         if self._developer_instructions:
             start["developerInstructions"] = self._developer_instructions
+        if not self._allow_account_capabilities:
+            start["config"] = {
+                "features.apps": False,
+                "orchestrator.skills.enabled": False,
+                "orchestrator.mcp.enabled": False,
+            }
         started = self._server._request("thread/start", start, timeout=min(20, active_time()))
         thread: str = started["thread"]["id"]
         result = CodexResult(session_id=thread, model=started.get("model") or options.model)

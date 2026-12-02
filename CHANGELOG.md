@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2
+
+- Disable account apps and orchestrator capabilities by default for shared Codex executor threads. Callers can opt in to the controller's settings.
+
 ## 0.3.1
 
 - Run fresh Codex threads on separate executors through one shared app-server.

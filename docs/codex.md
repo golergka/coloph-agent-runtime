@@ -138,6 +138,12 @@ The executor client starts a fresh thread for each invocation. The caller owns
 the worker, executor connection and network policy. Use `server.session_path()`
 to find the controller-local JSONL for a persistent thread.
 
+Each executor thread disables account apps, orchestrator MCP tools, and
+orchestrator skills by default. To inherit the controller's settings instead,
+pass `allow_account_capabilities=True` to `server.client()`. This does not
+override restrictions set on the controller. Built-in Codex skills remain
+available. These settings do not replace the caller's network or access policy.
+
 For a short run, use `CodexSubscriptionAuth.from_local().controller_snapshot()`.
 Pass its `install()` method a command that writes stdin to the controller's
 private auth file. The snapshot checks token expiry and omits the refresh token.
