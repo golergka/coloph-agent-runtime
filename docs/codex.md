@@ -118,6 +118,32 @@ OpenAI documents saved CLI login and copying the cache for headless use:
 [authentication](https://learn.chatgpt.com/docs/auth) and
 [non-interactive execution](https://learn.chatgpt.com/docs/non-interactive-mode).
 
+## Shared controller and separate executors
+
+Use `CodexAppServer` when a trusted controller serves multiple offline workers.
+Pass the command that launches Codex app-server in the controller. Give each
+invocation a unique executor ID and a URL that the controller can reach.
+
+```python
+from pathlib import Path
+from coloph_agent_runtime import CodexAppServer, CodexRunOptions
+
+with CodexAppServer(["codex", "app-server", "--listen", "stdio://"]) as server:
+    client = server.client("worker-1", "ws://127.0.0.1:8765")
+    result = client.run("Inspect the project", cwd=Path("/workspace"), options=CodexRunOptions())
+```
+
+Set environment and user configuration policy when launching the controller.
+The executor client starts a fresh thread for each invocation. The caller owns
+the worker, executor connection and network policy. Use `server.session_path()`
+to find the controller-local JSONL for a persistent thread.
+
+For a short run, use `CodexSubscriptionAuth.from_local().controller_snapshot()`.
+Pass its `install()` method a command that writes stdin to the controller's
+private auth file. The snapshot checks token expiry and omits the refresh token.
+Renew the session on the host before retrying an expired snapshot. For
+unattended runs, use a controller with its own persistent login.
+
 ## Kubernetes
 
 The existing Kubernetes container exposes the same codex() method. Standard Pod

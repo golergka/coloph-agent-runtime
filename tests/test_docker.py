@@ -74,3 +74,13 @@ def test_cleanup_does_not_hide_daemon_failure(monkeypatch):
     monkeypatch.setattr(backend, "_run", run)
     with pytest.raises(subprocess.CalledProcessError):
         DockerContainer(backend, "name", "id").close()
+
+
+@pytest.mark.parametrize("error", ["Error: No such object: id", "error: no such object: id", "no such container: id"])
+def test_removed_container_status_and_cleanup(monkeypatch, error):
+    backend = DockerBackend()
+    run = MagicMock(side_effect=subprocess.CalledProcessError(1, ["docker"], stderr=error))
+    monkeypatch.setattr(backend, "_run", run)
+    container = DockerContainer(backend, "name", "id")
+    assert container.status() == DockerStatus("name", "id", "removed", None)
+    container.close()

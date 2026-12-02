@@ -22,7 +22,7 @@ Local execution supports Linux and macOS. Windows process ownership is not suppo
 GitHub Releases is the initial distribution channel.
 
 ```sh
-uv add "coloph-agent-runtime @ https://github.com/golergka/coloph-agent-runtime/releases/download/v0.3.0/coloph_agent_runtime-0.3.0-py3-none-any.whl"
+uv add "coloph-agent-runtime @ https://github.com/golergka/coloph-agent-runtime/releases/download/v0.3.1/coloph_agent_runtime-0.3.1-py3-none-any.whl"
 ```
 
 The package includes a skill for coding agents. To install it into a consuming project:
@@ -153,7 +153,7 @@ Mixed-content corrupt records fail without rewriting the file. The repair helper
 ## Optional gateway
 
 ```sh
-uv add "coloph-agent-runtime[gateway] @ https://github.com/golergka/coloph-agent-runtime/releases/download/v0.3.0/coloph_agent_runtime-0.3.0-py3-none-any.whl"
+uv add "coloph-agent-runtime[gateway] @ https://github.com/golergka/coloph-agent-runtime/releases/download/v0.3.1/coloph_agent_runtime-0.3.1-py3-none-any.whl"
 ```
 
 The gateway owns temporary configuration, LiteLLM, and a local response-validation proxy for one call.
