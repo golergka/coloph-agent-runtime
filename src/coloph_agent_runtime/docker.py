@@ -162,7 +162,7 @@ class DockerContainer:
         try:
             record = json.loads(self.backend._run("inspect", self.resource_id).stdout)[0]
         except subprocess.CalledProcessError as exc:
-            if "No such" in exc.stderr:
+            if "no such" in exc.stderr.casefold():
                 return DockerStatus(self.name, self.resource_id, "removed", None)
             raise
         return DockerStatus(self.name, self.resource_id, record["State"]["Status"], record["State"]["ExitCode"])
@@ -177,7 +177,7 @@ class DockerContainer:
         try:
             self.backend._run("rm", "-f", self.resource_id)
         except subprocess.CalledProcessError as exc:
-            if "No such" not in exc.stderr:
+            if "no such" not in exc.stderr.casefold():
                 raise
 
 

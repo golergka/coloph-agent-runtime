@@ -4,6 +4,7 @@
 
 - Run fresh Codex threads on separate executors through one shared app-server.
 - Stage short-lived host authentication in a trusted controller.
+- Recognize Docker errors for removed containers regardless of capitalization.
 
 ## 0.3.0
 
