@@ -33,6 +33,8 @@ for line in sys.stdin:
         assert params["environments"][0]["environmentId"] == "worker"
         assert params["developerInstructions"] == "Use the package."
         result = {"thread": {"id": "sample"}, "model": "resolved"}
+    elif method == "thread/read":
+        result = {"thread": {"path": "/sessions/sample.jsonl"}}
     elif method == "turn/start":
         assert params["effort"] == "high"
         assert params["outputSchema"] == {"type": "object"}
@@ -67,17 +69,20 @@ def test_app_server_preserves_options_events_and_usage():
             on_event=events.append,
         )
 
+        assert server.session_path("sample") == "/sessions/sample.jsonl"
+
     assert result.model == "resolved"
     assert result.structured_output == {"answer": True}
     assert (result.input_tokens, result.cache_read_tokens, result.output_tokens) == (11, 3, 5)
     assert result.events == events
-    assert [event["item"]["type"] for event in events[1:-1]] == [
+    items = [event["item"] for event in events if event["type"] == "item.completed"]
+    assert [item["type"] for item in items] == [
         "agent_message",
         "mcp_tool_call",
         "command_execution",
     ]
-    assert events[-2]["item"]["aggregated_output"] == "output"
-    assert events[-2]["item"]["exit_code"] == 0
+    assert items[-1]["aggregated_output"] == "output"
+    assert items[-1]["exit_code"] == 0
 
 
 def test_cancelled_invocation_sends_no_app_server_requests():

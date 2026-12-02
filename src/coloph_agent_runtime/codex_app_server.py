@@ -8,6 +8,7 @@ import subprocess
 import time
 from collections.abc import Mapping, Sequence
 from contextlib import suppress
+from datetime import datetime, timezone
 from itertools import count
 from pathlib import Path
 from queue import Empty, Queue
@@ -85,6 +86,14 @@ class CodexAppServer:
     ) -> CodexExecutorClient:
         """Create a client for one executor. Supply a unique environment ID per invocation."""
         return CodexExecutorClient(self, environment_id, executor_url, developer_instructions=developer_instructions)
+
+    def session_path(self, session_id: str) -> str:
+        """Return the controller-local recording path for a persistent thread."""
+        thread = self._request("thread/read", {"threadId": session_id, "includeTurns": False})["thread"]
+        path = thread.get("path")
+        if not isinstance(path, str) or not path:
+            raise CodexProtocolError(f"Codex did not provide a session file for {session_id}")
+        return path
 
     def _read(self) -> None:
         assert self._process.stdout is not None
@@ -249,6 +258,8 @@ class CodexExecutorClient:
                 method, params = message["method"], message["params"]
                 if params.get("turnId") not in (None, turn):
                     continue
+                observed_at = datetime.now(timezone.utc).isoformat()
+                emit({"type": "app_server.notification", "observed_at": observed_at, "notification": message})
                 if method == "item/completed":
                     item = params["item"]
                     kind = _ITEM_TYPES.get(item["type"], item["type"])
@@ -258,7 +269,7 @@ class CodexExecutorClient:
                     for source, target in _ITEM_FIELDS.items():
                         if source in normalized:
                             normalized[target] = normalized.pop(source)
-                    emit({"type": "item.completed", "item": normalized})
+                    emit({"type": "item.completed", "observed_at": observed_at, "item": normalized})
                 elif method == "thread/tokenUsage/updated":
                     total = params["tokenUsage"]["total"]
                     result.input_tokens = total["inputTokens"]

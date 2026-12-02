@@ -135,7 +135,8 @@ with CodexAppServer(["codex", "app-server", "--listen", "stdio://"]) as server:
 
 Set environment and user configuration policy when launching the controller.
 The executor client starts a fresh thread for each invocation. The caller owns
-the worker, executor connection and network policy.
+the worker, executor connection and network policy. Use `server.session_path()`
+to find the controller-local JSONL for a persistent thread.
 
 For a short run, use `CodexSubscriptionAuth.from_local().controller_snapshot()`.
 Pass its `install()` method a command that writes stdin to the controller's
