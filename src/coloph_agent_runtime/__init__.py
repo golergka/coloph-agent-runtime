@@ -11,7 +11,8 @@ from coloph_agent_runtime.codex import (
     CodexResult,
     CodexRunOptions,
 )
-from coloph_agent_runtime.codex_auth import CodexSubscriptionAuth
+from coloph_agent_runtime.codex_app_server import CodexAppServer, CodexExecutorClient
+from coloph_agent_runtime.codex_auth import CodexControllerAuth, CodexSessionExpiredError, CodexSubscriptionAuth
 from coloph_agent_runtime.errors import (
     ClaudeAuthenticationError,
     ClaudeInvocationError,
@@ -28,6 +29,8 @@ from coloph_agent_runtime.version import ClaudeCodeVersionError
 
 __all__ = [
     "CodexClient",
+    "CodexAppServer",
+    "CodexExecutorClient",
     "CodexCLIAuth",
     "CodexRunOptions",
     "CodexResult",
@@ -35,6 +38,8 @@ __all__ = [
     "CodexProtocolError",
     "CodexCancelledError",
     "CodexSubscriptionAuth",
+    "CodexControllerAuth",
+    "CodexSessionExpiredError",
     "AnthropicAuth",
     "CLIAuth",
     "OAuthAuth",

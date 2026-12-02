@@ -2,12 +2,42 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
 import json
+import math
 import os
+import subprocess
 import tempfile
 import threading
+from collections.abc import Sequence
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
+
+
+class CodexSessionExpiredError(ValueError):
+    """The host must renew its session before launching a controller."""
+
+
+@dataclass(frozen=True)
+class CodexControllerAuth:
+    """A short-lived controller snapshot whose refresh token stays on the host."""
+
+    _auth_json: str = field(repr=False)
+
+    def install(self, command: Sequence[str], *, timeout: float = 20) -> None:
+        """Send the snapshot to a trusted controller command over stdin."""
+        result = subprocess.run(
+            command,
+            input=self._auth_json,
+            text=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=timeout,
+        )
+        if result.returncode:
+            raise RuntimeError("Could not install Codex authentication in the trusted controller")
 
 
 @dataclass
@@ -42,6 +72,35 @@ class CodexSubscriptionAuth:
         tokens = data.get("tokens")
         if data.get("auth_mode") != "chatgpt" or not isinstance(tokens, dict) or not tokens.get("access_token"):
             raise ValueError("Expected a Codex ChatGPT subscription login cache")
+
+    def controller_snapshot(self, *, min_valid_seconds: float = 0) -> CodexControllerAuth:
+        """Make an access-only file snapshot for an isolated, trusted controller."""
+        if not math.isfinite(min_valid_seconds) or min_valid_seconds < 0:
+            raise ValueError("min_valid_seconds must be finite and nonnegative")
+        self._validate()
+        tokens = json.loads(self._auth_json)["tokens"]
+        fields = ("access_token", "id_token", "account_id")
+        if not all(isinstance(tokens.get(name), str) and tokens[name] for name in fields):
+            raise ValueError("Incomplete file-based Codex ChatGPT login")
+        now = datetime.now(timezone.utc)
+        try:
+            encoded = tokens["access_token"].split(".")[1]
+            expiration = json.loads(base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4)))["exp"]
+            if isinstance(expiration, bool) or not math.isfinite(expiration):
+                raise ValueError("Invalid token expiration")
+        except (IndexError, KeyError, TypeError, ValueError, UnicodeError, binascii.Error):
+            raise ValueError("Could not read the expiration of the Codex ChatGPT session") from None
+        if expiration <= now.timestamp() + min_valid_seconds:
+            raise CodexSessionExpiredError("The host Codex ChatGPT session expires too soon. Renew it in the host CLI.")
+        return CodexControllerAuth(
+            json.dumps(
+                {
+                    "auth_mode": "chatgpt",
+                    "tokens": {**{name: tokens[name] for name in fields}, "refresh_token": ""},
+                    "last_refresh": now.isoformat(),
+                }
+            )
+        )
 
     def _accept_refresh(self, value: str) -> None:
         candidate = CodexSubscriptionAuth(value)

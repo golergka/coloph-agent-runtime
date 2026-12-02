@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Run fresh Codex threads on separate executors through one shared app-server.
+- Stage short-lived host authentication in a trusted controller.
+
 ## 0.3.0
 
 - Add Codex execution with native streamed events, session resume, structured JSON, token usage, deadlines and cancellation.
