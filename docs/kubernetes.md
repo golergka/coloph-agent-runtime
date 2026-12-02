@@ -4,7 +4,7 @@ Install the client with the `kubernetes` extra. Use the wheel URL from the
 matching GitHub release; the package is not published to PyPI.
 
 ```sh
-uv add "coloph-agent-runtime[kubernetes] @ https://github.com/golergka/coloph-agent-runtime/releases/download/v0.3.0/coloph_agent_runtime-0.3.0-py3-none-any.whl"
+uv add "coloph-agent-runtime[kubernetes] @ https://github.com/golergka/coloph-agent-runtime/releases/download/v0.3.1/coloph_agent_runtime-0.3.1-py3-none-any.whl"
 ```
 
 ## Prepare an image

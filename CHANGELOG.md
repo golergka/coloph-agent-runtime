@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.1
 
 - Run fresh Codex threads on separate executors through one shared app-server.
 - Stage short-lived host authentication in a trusted controller.
