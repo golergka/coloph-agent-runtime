@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
 import json
 import subprocess
 import tempfile
 import threading
+from contextlib import ExitStack
 from pathlib import Path
 
 from coloph_agent_runtime import (
@@ -17,9 +19,58 @@ from coloph_agent_runtime import (
     CodexSubscriptionAuth,
     RunOptions,
 )
+from coloph_agent_runtime.codex_docker import DockerCodexRuntime
 from coloph_agent_runtime.docker import DockerBackend
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def smoke_executor_route(backend: DockerBackend, image: str) -> None:
+    runtime = DockerCodexRuntime(backend)
+    bounded = (
+        "run",
+        "-d",
+        "--init",
+        "--network=none",
+        "--cap-drop=ALL",
+        "--security-opt=no-new-privileges",
+        "--cpus=1",
+        "--memory=1g",
+        "--memory-swap=1g",
+        "--pids-limit=256",
+        "--entrypoint",
+        "",
+    )
+    upgrade = """
+from http.client import HTTPConnection
+import sys
+from urllib.parse import urlsplit
+
+url = urlsplit(sys.argv[1])
+connection = HTTPConnection(url.hostname, url.port, timeout=3)
+connection.request("GET", "/", headers={
+    "Connection": "Upgrade",
+    "Upgrade": "websocket",
+    "Sec-WebSocket-Version": "13",
+    "Sec-WebSocket-Key": "dGhlIHNhbXBsZSBub25jZQ==",
+})
+print(connection.getresponse().status)
+connection.close()
+"""
+
+    async def connect(controller: str, executor: str) -> None:
+        async with runtime.executor_connection(controller, executor) as endpoint:
+            status = await asyncio.to_thread(backend._run, "exec", controller, "python", "-c", upgrade, endpoint)
+            assert status.stdout.strip() == "101"
+
+    with ExitStack() as cleanup:
+        controller = backend._run(*bounded, image, "sleep", "60").stdout.strip()
+        cleanup.callback(backend._run, "rm", "-f", controller)
+        executor = backend._run(*bounded, image, *runtime.executor_command()).stdout.strip()
+        cleanup.callback(backend._run, "rm", "-f", executor)
+        runtime.wait_for_executor(executor)
+        asyncio.run(connect(controller, executor))
+    print("Isolated Codex executor WebSocket upgrade passed", flush=True)
 
 
 def main() -> None:
@@ -134,6 +185,7 @@ def main() -> None:
     assert container.status().phase == "removed"
     container.close()
     print("Docker cleanup passed", flush=True)
+    smoke_executor_route(backend, args.image)
 
 
 if __name__ == "__main__":

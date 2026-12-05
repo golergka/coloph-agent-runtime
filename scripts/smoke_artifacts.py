@@ -37,6 +37,14 @@ def main() -> None:
             shutil.copyfile(root / "examples/application.py", example)
             env = {key: value for key, value in os.environ.items() if key not in {"PYTHONPATH", "VIRTUAL_ENV"}}
             subprocess.run([str(python), "-I", str(example)], cwd=temporary, env=env, check=True, timeout=60)
+            subprocess.run(
+                [str(python), "-I", "-m", "coloph_agent_runtime.codex_container", "--help"],
+                cwd=temporary,
+                env=env,
+                check=True,
+                timeout=60,
+                stdout=subprocess.DEVNULL,
+            )
     print("Wheel and source artifact smoke passed")
 
 

@@ -32,9 +32,13 @@ The gateway smoke starts both gateway processes against a local Responses API st
 4. Wait for CI on that commit.
 5. Create the matching immutable `v0.3.*` tag.
 6. Publish the wheel and source distribution in a GitHub release.
-7. Run the artifact smoke against the downloaded public artifacts.
+7. Run the artifact smoke against the downloaded GitHub release files.
+8. From `main`, dispatch `publish-pypi.yml` with the version number. The workflow
+   verifies the release files and uploads them through PyPI Trusted Publishing.
+9. Install the exact version from PyPI in a fresh environment and run the
+   artifact smoke against the files from the registry.
 
-GitHub Releases is the distribution channel. PyPI publication requires separate publisher configuration.
+PyPI must trust this repository’s `publish-pypi.yml` workflow in the `pypi` GitHub environment.
 Never move published tags or replace released files. Never publish credentials or private repository references.
 
 ## Kubernetes checks

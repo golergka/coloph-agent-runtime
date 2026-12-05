@@ -150,6 +150,51 @@ private auth file. The snapshot checks token expiry and omits the refresh token.
 Renew the session on the host before retrying an expired snapshot. For
 unattended runs, use a controller with its own persistent login.
 
+### Separate Docker networks
+
+Install the Runtime in the trusted controller and worker images. Start each
+worker with the command from `DockerCodexRuntime.executor_command()`. It
+binds Codex exec-server to the worker loopback interface. The controller and
+worker can both run with `--network=none` for local tests. The application
+owns container creation, mounts, resource limits, and any production egress.
+
+Use the Docker helper to start the app-server and exchange executor bytes
+through Docker exec, without publishing a port or attaching the worker to
+the controller's network. Give each client its own executor ID.
+
+```python
+import asyncio
+from pathlib import Path
+
+from coloph_agent_runtime import CodexRunOptions
+from coloph_agent_runtime.codex_docker import DockerCodexRuntime
+
+
+async def run_sample():
+    runtime = DockerCodexRuntime()
+    await asyncio.to_thread(runtime.wait_for_executor, "worker")
+    with runtime.app_server("controller") as server:
+        async with runtime.executor_connection("controller", "worker") as endpoint:
+            client = server.client("worker", endpoint)
+            return await asyncio.to_thread(
+                client.run,
+                "Inspect the project",
+                cwd=Path("/workspace"),
+                options=CodexRunOptions(),
+            )
+```
+
+Pass `command_prefix` for a caller-owned login lock and `codex_args` for
+controller configuration. Use `runtime.install_auth()` to install a host
+snapshot over stdin. Use `runtime.capture_session()` while the app-server
+is running to copy a persistent session to a caller-owned destination.
+Capture accepts regular files in the controller's sessions directory and
+rejects path redirects and names that do not match the requested session.
+
+The separate `socket_relay.loopback_to_unix()` helper can forward a local
+port to an application-managed Unix socket. The helper sets no endpoint
+policy or credentials.
+
 ## Kubernetes
 
 The existing Kubernetes container exposes the same codex() method. Standard Pod

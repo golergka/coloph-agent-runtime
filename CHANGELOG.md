@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.3
+
+- Connect a shared Codex controller to separate Docker workers over private exec streams.
+- Launch loopback executors, stage access-only authentication, and capture the correct session from the trusted controller.
+- Provide a loopback-to-Unix relay for applications that manage container egress.
+
 ## 0.3.2
 
 - Disable account apps and orchestrator capabilities by default for shared Codex executor threads. Callers can opt in to the controller's settings.
